@@ -1,0 +1,438 @@
+{
+  "title": "Raise the Roofline — forecasts and benchmark results",
+  "provenance": {
+    "original_b200_forecast_frozen_at": "2026-10-30T11:55:00-07:00",
+    "original_b200_forecast_sha256": "ad710b447cb619009dd4d0f3fde36b78f2c005b2f976b2eb34d4e346bfbdac2f"
+  },
+  "benchmark_setup": {
+    "model": "Black Forest Labs FLUX.2 [klein] base 4B",
+    "precision": "BF16",
+    "distributed_training": "FSDP2",
+    "nodes_per_benchmark": 1,
+    "gpus_per_node": 8,
+    "cross_gpu_samples_per_gpu": 4,
+    "cross_gpu_global_batch": 32,
+    "cross_gpu_attention_backends": {
+      "h200": "FlashAttention-3",
+      "b200": "cuDNN SDPA"
+    },
+    "hardware": {
+      "h200": {
+        "power_cap_w_per_gpu": 700,
+        "dense_bf16_tflops": 989.5,
+        "hbm_tb_s": 4.8,
+        "memory_gb": 141,
+        "nvlink_bidir_gb_s": 900,
+        "nvlink_one_direction_gb_s": 450
+      },
+      "b200": {
+        "power_cap_w_per_gpu": 1000,
+        "dense_bf16_tflops": 2250,
+        "hbm_tb_s": 8.0,
+        "memory_gb": 180,
+        "nvlink_bidir_gb_s": 1800,
+        "nvlink_one_direction_gb_s": 900
+      }
+    }
+  },
+  "h200_optimization_ladder": {
+    "throughput_gain_basis": "Previous configuration",
+    "repeats_per_configuration": 3,
+    "configurations": [
+      {
+        "configuration": "A",
+        "change": "Flash SDPA with activation checkpointing",
+        "samples_per_gpu": 4,
+        "measured": {
+          "samples_per_second": 21.33,
+          "useful_mfu_pct": 24.1,
+          "peak_memory_gib_per_gpu": 28.8
+        }
+      },
+      {
+        "configuration": "B",
+        "change": "Disable activation checkpointing",
+        "samples_per_gpu": 4,
+        "forecast": {
+          "throughput_gain_pct": 33
+        },
+        "measured": {
+          "samples_per_second": 28.08,
+          "useful_mfu_pct": 31.8,
+          "peak_memory_gib_per_gpu": 80.9,
+          "throughput_gain_pct": 31.6
+        }
+      },
+      {
+        "configuration": "C",
+        "change": "Switch to FlashAttention-3",
+        "samples_per_gpu": 4,
+        "forecast": {
+          "throughput_gain_pct": 16
+        },
+        "measured": {
+          "samples_per_second": 31.89,
+          "useful_mfu_pct": 36.1,
+          "peak_memory_gib_per_gpu": 80.9,
+          "throughput_gain_pct": 13.6
+        }
+      },
+      {
+        "configuration": "D",
+        "change": "Enable regional torch.compile",
+        "samples_per_gpu": 4,
+        "forecast": {
+          "throughput_gain_pct_range": [
+            15,
+            25
+          ]
+        },
+        "measured": {
+          "samples_per_second": 40.57,
+          "useful_mfu_pct": 45.8,
+          "peak_memory_gib_per_gpu": 63.0,
+          "throughput_gain_pct": 27
+        }
+      },
+      {
+        "configuration": "E",
+        "change": "Increase microbatch after compile",
+        "samples_per_gpu": 8,
+        "forecast": {
+          "throughput_gain_pct_upper": 3
+        },
+        "measured": {
+          "samples_per_second": 41.67,
+          "useful_mfu_pct": 47.1,
+          "peak_memory_gib_per_gpu": 113.1,
+          "throughput_gain_pct": 2.6
+        }
+      }
+    ],
+    "regional_compile": {
+      "forecast": {
+        "tail_time_saving_pct": {
+          "slow": 35.0,
+          "central": 45.0,
+          "fast": 55.0
+        },
+        "peak_memory_gib_per_gpu_range": [
+          65,
+          80
+        ],
+        "kernel_group_ms_after_compile": {
+          "rope_and_qk_prep_range": [
+            15,
+            35
+          ],
+          "swiglu_approx": 30,
+          "modulation_approx": 10,
+          "casts_and_concatenations_range": [
+            25,
+            30
+          ]
+        },
+        "gemm_and_attention_time_change_pct_upper": 3
+      },
+      "measured": {
+        "profiled_tail_ms": {
+          "eager": 365,
+          "compiled": 105
+        }
+      }
+    }
+  },
+  "b200_eager": {
+    "configuration": "Activation checkpointing off",
+    "forecast": {
+      "step_ms": {
+        "slow": 741.1,
+        "central": 590.5,
+        "fast": 513.7
+      },
+      "samples_per_second": {
+        "slow": 43.2,
+        "central": 54.2,
+        "fast": 62.3
+      }
+    },
+    "measured": {
+      "step_ms_across_repeats": {
+        "mean": 605.92,
+        "min": 605.26,
+        "max": 606.41,
+        "median": 606.08
+      },
+      "samples_per_second_mean": 52.813,
+      "useful_mfu_pct": 26.2,
+      "peak_memory_gib_per_gpu": 80.9
+    },
+    "kernel_groups": {
+      "scaled_timing_basis": "Profile timings scaled to unprofiled benchmark times",
+      "unscaled_timing_basis": "Rank 0 means from 3 H200 steps and 16 B200 steps",
+      "components": {
+        "gemm": {
+          "forecast_b200_ms": {
+            "slow": 249.2,
+            "central": 224.3,
+            "fast": 197.6
+          },
+          "measured_scaled_ms": {
+            "h200": 448.6,
+            "b200": 205.4
+          },
+          "forecast_speedup_x": {
+            "slow": 1.8,
+            "central": 2.0,
+            "fast": 2.27
+          },
+          "measured_unscaled_rank_0_ms": {
+            "h200": 460,
+            "b200": 210
+          },
+          "measured_unscaled_rank_0_speedup_x": 2.19
+        },
+        "attention": {
+          "forecast_b200_ms": {
+            "slow": 88.2,
+            "central": 74.3,
+            "fast": 62.2
+          },
+          "measured_scaled_ms": {
+            "h200": 141.1,
+            "b200": 67.6
+          },
+          "forecast_speedup_x": {
+            "slow": 1.6,
+            "central": 1.9,
+            "fast": 2.27
+          },
+          "measured_unscaled_rank_0_ms": {
+            "h200": 144,
+            "b200": 69
+          },
+          "measured_unscaled_rank_0_speedup_x": 2.09
+        },
+        "pointwise_tail": {
+          "forecast_b200_ms": {
+            "slow": 333.5,
+            "central": 244.5,
+            "fast": 219.7
+          },
+          "measured_scaled_ms": {
+            "h200": 366.8,
+            "b200": 311.4
+          },
+          "forecast_speedup_x": {
+            "slow": 1.1,
+            "central": 1.5,
+            "fast": 1.67
+          },
+          "measured_unscaled_rank_0_ms": {
+            "h200": 366,
+            "b200": 315
+          },
+          "measured_unscaled_rank_0_speedup_x": 1.16
+        },
+        "exposed_collectives": {
+          "forecast_b200_ms": {
+            "slow": 25.2,
+            "central": 19.4,
+            "fast": 12.6
+          },
+          "measured_scaled_ms": {
+            "h200": 25.2,
+            "b200": 11.2
+          },
+          "forecast_speedup_x": {
+            "slow": 1.0,
+            "central": 1.3,
+            "fast": 2.0
+          },
+          "measured_unscaled_rank_0_ms": {
+            "h200": 19.082,
+            "b200": 11.41
+          },
+          "measured_unscaled_rank_0_speedup_x": 1.67,
+          "measured_scaled_speedup_x": 2.25
+        },
+        "idle_gaps": {
+          "forecast_b200_ms": {
+            "slow": 45.0,
+            "central": 28.0,
+            "fast": 21.7
+          },
+          "measured_scaled_ms": {
+            "h200": 21.7,
+            "b200": 10.4
+          }
+        }
+      }
+    },
+    "profile_diagnostics": {
+      "pointwise_tail_share_pct": {
+        "forecast_central": 41.4,
+        "forecast_range": [
+          39,
+          45
+        ],
+        "measured": 51.26
+      },
+      "rope_prep_to_attention_time_ratio": {
+        "forecast": {
+          "slow": 0.81,
+          "central": 1.07,
+          "fast": 1.74
+        },
+        "measured": 1.304
+      }
+    }
+  },
+  "b200_regional_compile": {
+    "throughput_gain_basis": "Forecasts use forecast eager B200 throughput. Measurements use measured eager B200 throughput.",
+    "original_pre_run_forecast": {
+      "slow": {
+        "assumed_tail_time_saving_pct": 35.0,
+        "step_ms": 624.381,
+        "throughput_gain_pct": 18.7
+      },
+      "central": {
+        "assumed_tail_time_saving_pct": 45.0,
+        "step_ms": 480.456,
+        "throughput_gain_pct": 22.9
+      },
+      "fast": {
+        "assumed_tail_time_saving_pct": 55.0,
+        "step_ms": 392.936,
+        "throughput_gain_pct": 30.7
+      }
+    },
+    "h200_calibrated_pre_run_forecast": {
+      "h200_net_saving_as_fraction_of_eager_tail": 0.58310627,
+      "step_ms": 447.931,
+      "throughput_gain_pct": 31.83
+    },
+    "measured": {
+      "step_ms_mean": 416.82,
+      "step_ms_range_across_repeats": [
+        416.7,
+        416.95
+      ],
+      "samples_per_second_mean": 76.772,
+      "throughput_gain_pct_from_median_step_times": 45.41,
+      "useful_mfu_pct": 38.1,
+      "peak_memory_gib_per_gpu": 63.0
+    },
+    "b200_to_h200_compile_throughput_gain_ratio": {
+      "forecast_upper": 1.4,
+      "measured": 1.674
+    }
+  },
+  "eager_kernel_examples": {
+    "single_stream_qkv_and_mlp_projection": {
+      "input_shape": [
+        17600,
+        3072
+      ],
+      "weight_shape": [
+        3072,
+        27648
+      ],
+      "h200_fa3_configuration_measured_median_ms": 4.2,
+      "b200_forecast_ms": {
+        "low": 1.60091,
+        "central": 1.84707,
+        "high": 2.01327
+      },
+      "b200_measured_median_ms": 1.8195
+    },
+    "joint_attention": {
+      "q_k_v_shape_each": [
+        4,
+        4400,
+        24,
+        128
+      ],
+      "forward": {
+        "h200_fa3_measured_ms": 1.297,
+        "b200_forecast_ms": {
+          "low": 0.54221,
+          "central": 0.57935,
+          "high": 0.70488
+        },
+        "b200_measured_median_ms": 0.712
+      },
+      "backward": {
+        "h200_fa3_measured_ms": 4.7,
+        "b200_forecast_ms": {
+          "low": 1.9,
+          "central": 2.2,
+          "high": 2.6
+        },
+        "b200_measured_median_ms": 2.1498
+      }
+    },
+    "rope_per_tensor": {
+      "tensor_shape": [
+        4,
+        4400,
+        24,
+        128
+      ],
+      "h200_measured_ms": {
+        "q": 1.28,
+        "k": 1.16
+      },
+      "b200_forecast_ms": {
+        "low": 0.76647,
+        "central": 0.85333,
+        "high": 1.16364
+      },
+      "b200_measured_median_ms": {
+        "q": 0.9933,
+        "k": 0.9923
+      }
+    }
+  },
+  "compiled_kernel_examples": {
+    "measurement_basis": "Lower-median rank 0 call on each GPU",
+    "single_stream_qkv_and_mlp_projection_us": {
+      "h200": 4566.656,
+      "b200": 2116.127
+    },
+    "fused_rope_q_and_k": {
+      "measured_us": {
+        "h200": 129.536,
+        "b200": 122.526
+      },
+      "modeled_unique_input_and_output_bytes": 437043200,
+      "effective_tensor_io_tb_per_s": {
+        "h200": 3.374,
+        "b200": 3.567
+      }
+    }
+  },
+  "untested_b200_forecasts": {
+    "eager_microbatch_8": {
+      "peak_memory_gib_per_gpu_range": [
+        136.7,
+        150.0
+      ],
+      "throughput_gain_pct_upper_vs_microbatch_4": 3
+    },
+    "activation_checkpointing": {
+      "step_time_ratio_on_to_off": {
+        "slow": 1.28,
+        "central": 1.33,
+        "fast": 1.38
+      }
+    },
+    "same_pytorch_flash_sdpa_on_both_gpus": {
+      "step_ms": {
+        "slow": 888.8,
+        "central": 687.6,
+        "fast": 573.1
+      }
+    }
+  }
+}
