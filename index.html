@@ -9,26 +9,24 @@
     main { max-width: 58rem; margin: 3rem auto; padding: 0 1.25rem; }
     header { padding-bottom: 1.125rem; border-bottom: 1px solid #d8d8d1; }
     h1 { margin: 0; font-size: clamp(1.9rem, 6vw, 2.5rem); line-height: 1.15; }
-    article { display: grid; grid-template-columns: minmax(0, 23rem) 1fr; gap: 1.5rem; align-items: start; padding: 1.5rem 0; }
-    img { display: block; max-width: 100%; height: auto; }
+    article { padding: 1.5rem 0; }
+    .cover { display: block; margin-top: 1rem; }
+    img { display: block; width: 100%; height: auto; }
     h2 { margin: 0; font-size: 1.45rem; line-height: 1.25; }
     p { margin: 0.45rem 0 0; }
     a { color: #1f5fa8; text-underline-offset: 0.15em; }
-    @media (max-width: 42rem) { main { margin: 2rem auto; } article { grid-template-columns: 1fr; gap: 1rem; } }
+    @media (max-width: 42rem) { main { margin: 2rem auto; } }
   </style>
 </head>
 <body>
   <main>
     <header><h1>Jacob Schneider</h1></header>
     <article>
-      <a href="raise-the-roofline.html" aria-label="Read Raise the Roofline">
+      <h2><a href="raise-the-roofline.html">Raise the Roofline</a></h2>
+      <p>Predicting DiT training performance from H200 to B200.</p>
+      <a class="cover" href="raise-the-roofline.html" aria-label="Read Raise the Roofline">
         <img src="roofline-freeway.png" width="1672" height="941" alt="Illustrated freeway climbing from the H200 to the B200.">
       </a>
-      <div>
-        <h2><a href="raise-the-roofline.html">Raise the Roofline</a></h2>
-        <p>Predicting DiT training performance from H200 to B200.</p>
-        <p><a href="forecast-and-results.json">Forecasts and Results (JSON)</a></p>
-      </div>
     </article>
   </main>
 </body>
